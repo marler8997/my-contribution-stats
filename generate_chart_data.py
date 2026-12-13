@@ -7,8 +7,15 @@ from datetime import date, timedelta
 days_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "days")
 out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "chart_data.json")
 
-start = date(2024, 4, 1)
-end = date(2026, 4, 21)
+day_files = sorted(f for f in os.listdir(days_dir) if f.endswith(".tsv"))
+if not day_files:
+    sys.exit(f"ERROR: no day files in {days_dir}")
+start = date.fromisoformat(day_files[0][:-4])
+end = date.fromisoformat(day_files[-1][:-4])
+missing = [d for d in (start + timedelta(days=i) for i in range((end - start).days + 1))
+           if f"{d.isoformat()}.tsv" not in day_files]
+if missing:
+    sys.exit(f"ERROR: {len(missing)} missing day file(s) between {start} and {end}, first: {missing[0]}")
 
 all_data = {}
 all_repos = set()

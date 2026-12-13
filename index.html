@@ -15,6 +15,17 @@
   .stat-box .label { color: #8b949e; font-size: 13px; }
   .note { color: #8b949e; font-size: 12px; font-style: italic; }
   canvas { background: #0d1117; }
+  #monthTip { position: fixed; pointer-events: none; display: none; z-index: 10; background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 10px 12px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  #monthTip .head { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 8px; font-size: 13px; }
+  #monthTip .head .month { color: #e6edf3; font-weight: bold; }
+  #monthTip .head .total { color: #8b949e; }
+  #monthTip .rows { display: grid; grid-template-columns: auto 140px auto auto; column-gap: 10px; row-gap: 3px; align-items: center; }
+  #monthTip .repo { color: #c9d1d9; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  #monthTip .track { height: 10px; }
+  #monthTip .bar { height: 100%; min-width: 1px; border-radius: 2px; }
+  #monthTip .num { color: #c9d1d9; text-align: right; font-variant-numeric: tabular-nums; }
+  #monthTip .pct { color: #8b949e; text-align: right; font-variant-numeric: tabular-nums; }
+  #monthTip .rest { color: #8b949e; }
 </style>
 </head>
 <body>
@@ -25,6 +36,7 @@
 
 <h2>Monthly Totals</h2>
 <div class="chart-container"><canvas id="monthlyChart"></canvas></div>
+<div id="monthTip"></div>
 
 <h2>Daily Lines Changed (additions + deletions) by Repository</h2>
 <div class="chart-container"><canvas id="mainChart"></canvas></div>
@@ -40,12 +52,25 @@ fetch('data/chart_data.json').then(r => r.json()).then(data => {
   const adjustedCommits = {
     '9cd6f564ab3de69b071388745bb3ea53baa3e9fd': { adds: 7, dels: 0 },     // zware: bulk delete of vendored files
     'bcb64e083bc7c800e6add5132151c9e9da815a71': { adds: 90, dels: 0 },    // zware: bulk delete of vendored files
-    'e858408f8872cd204eb65340c6dca3c4c377fa2e': { adds: 0, dels: 0 },     // tupleapp/app: merge commit for "remove linux app"
     '90237ca52a6954900c9254f3c498c3a3d3d523ec': { adds: 15, dels: 0 },    // tupleapp/app: remove linux app (bulk delete)
     '8b76517f56f1554cf288b74f97428cae3957f74a': { adds: 0, dels: 0 },     // tupleapp/app: miniaudio vendored lib update (0.11.9 -> 0.11.21)
     '3686d4081b883f0b77111e4cb43de3c3f6dec864': { adds: 0, dels: 0 },     // tupleapp/app: normalize line endings (whitespace only)
     '089934be8c5f58a79bb0867466c3b08d237a60d4': { adds: 38, dels: 46 },    // tupleapp/app: removed vendored xxhash.h (7,048 lines)
-    'ae8a5be160d80e6775c520121215cf00d40b06e3': { adds: 0, dels: 0 },     // zipcmdline: merge commit duplicate of backport PR
+    '0741f6d6cdc28a5f25c1a1fa0886910e53ce7529': { adds: 1120, dels: 257 }, // tupleapp/app: minus font8x16.txt (1,615 lines of font data)
+    '93c24b887212796ea45ab1ef03ac540d767885d5': { adds: 3445, dels: 0 },   // ur: minus vendored hedley.h (2,042 lines)
+    '7934b505b63b23c626897df3b6f5e411167a5c3c': { adds: 1094, dels: 1489 }, // zigx: minus regenerated src/charset/combined.zig (1,155 each way)
+    '8f5e9dd9f8f5cd5e516e7d5289a869fd5566b8d5': { adds: 2947, dels: 0 },   // msi: minus stdfork/ (std copy, 2,494) and test/verify/ SDK file listings (7,644)
+    'e63efe3b724f483757e5e5bf384683d52b585bb9': { adds: 526, dels: 431 },  // msi: minus removal of stdfork/ (2,494)
+    // Copies of Zig std library files (backports) added to, moved between and removed from repos
+    '4beb0ee51eee561756616ea53730b1434fb7d15c': { adds: 95, dels: 0 },     // zig-io: minus lib/std/Io/Threaded.zig (18,899)
+    '4b4035caba8811c1df20d8d8722135c2896564da': { adds: 5930, dels: 5866 }, // zigx: minus src/15/ std backport (5,992)
+    'ae75812d6ae311c8d8ecd7f16c662a6c8f4ed500': { adds: 29, dels: 7 },     // zigx: minus removal of src/15/ (5,997)
+    '16d6621a2b42874dc3a4822be48dbf7e3e7b50ff': { adds: 139, dels: 0 },    // zig-io-backport: minus the same std backport files (5,997)
+    'a994e4a4498dd8ec0754082cfee8c338d69af145': { adds: 1169, dels: 988 }, // dbus-zig: minus src/0.14/ std Reader/Writer copies (4,494)
+    '85e34a52ad0b829b981aec76fc21b5f20cbe15a8': { adds: 26, dels: 397 },   // dbus-zig: minus removal of src/0.14/ (4,494)
+    '89f4a0ab55e000ff8596b91ef82b1381dc9aed37': { adds: 213, dels: 138 },  // zipcmdline: minus src/std/ old deflate copy (3,560)
+    'afba233f1b2fe1d210a9f596e40be5fd886854ac': { adds: 142, dels: 176 },  // zipcmdline: minus backport/ flate copy (2,733) and removal of src/std/ (3,560)
+    'df0974a6bd76b090c1ce73ced51f2309f0b7a659': { adds: 300, dels: 416 },  // zipcmdline: minus removal of backport/ (4,414)
   };
   const dates = data.dates;
   const repos = data.repos.filter(r => !filteredRepos.includes(r));
@@ -165,11 +190,65 @@ fetch('data/chart_data.json').then(r => r.json()).then(data => {
     borderWidth: 0,
   }));
 
+  // Monthly tooltip: repos ranked by lines for that month, each with a bar
+  // (in the repo's stack color) scaled against the month's biggest repo.
+  const monthTip = document.getElementById('monthTip');
+  const maxTipRows = 15;
+  const el = (cls, text) => {
+    const e = document.createElement('div');
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const monthTooltip = ({ chart, tooltip }) => {
+    if (tooltip.opacity === 0) { monthTip.style.display = 'none'; return; }
+    const entries = tooltip.dataPoints
+      .filter(p => p.raw > 0)
+      .map(p => ({ repo: p.dataset.label, color: p.dataset.backgroundColor, lines: p.raw }))
+      .sort((a, b) => b.lines - a.lines);
+    const total = entries.reduce((s, e) => s + e.lines, 0);
+    const pct = n => {
+      const v = 100 * n / total;
+      return (v > 0 && v < 1 ? '<1' : Math.round(v)) + '%';
+    };
+
+    const head = el('head');
+    head.append(el('month', tooltip.title[0]), el('total', `${total.toLocaleString()} lines · ${entries.length} repos`));
+    const rows = el('rows');
+    const shown = entries.slice(0, maxTipRows);
+    for (const e of shown) {
+      const track = el('track');
+      const bar = el('bar');
+      bar.style.width = (100 * e.lines / entries[0].lines) + '%';
+      bar.style.background = e.color;
+      track.append(bar);
+      rows.append(el('repo', e.repo), track, el('num', e.lines.toLocaleString()), el('pct', pct(e.lines)));
+    }
+    const rest = entries.slice(maxTipRows);
+    if (rest.length > 0) {
+      const restLines = rest.reduce((s, e) => s + e.lines, 0);
+      rows.append(el('repo rest', `${rest.length} more repos`), el('track'), el('num rest', restLines.toLocaleString()), el('pct', pct(restLines)));
+    }
+    monthTip.replaceChildren(head, rows);
+    monthTip.style.display = 'block';
+
+    // Place beside the hovered bar, flipping/clamping to stay in the viewport.
+    const rect = chart.canvas.getBoundingClientRect();
+    const w = monthTip.offsetWidth, h = monthTip.offsetHeight, gap = 16;
+    let x = rect.left + tooltip.caretX + gap;
+    if (x + w > window.innerWidth - 8) x = rect.left + tooltip.caretX - gap - w;
+    const y = Math.min(Math.max(8, rect.top + tooltip.caretY - h / 2), window.innerHeight - h - 8);
+    monthTip.style.left = Math.max(8, x) + 'px';
+    monthTip.style.top = Math.max(8, y) + 'px';
+  };
+
   new Chart(document.getElementById('monthlyChart'), {
     type: 'bar',
     data: { labels: months, datasets: monthlyDatasets },
     options: {
       ...commonOpts,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { ...commonOpts.plugins, tooltip: { enabled: false, mode: 'index', intersect: false, external: monthTooltip } },
       scales: {
         ...commonOpts.scales,
         x: { ...commonOpts.scales.x, stacked: true },
